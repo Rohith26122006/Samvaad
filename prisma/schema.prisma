@@ -38,8 +38,9 @@ model User {
   memberships      ClassroomMember[]
   attendances      Attendance[]
   gamification     UserGamification?
-  badges           UserBadge[]
-  xpTransactions   XPTransaction[]
+  badges             UserBadge[]
+  xpTransactions     XPTransaction[]
+  transcriptSegments TranscriptSegment[]
 }
 
 model Classroom {
@@ -117,10 +118,13 @@ model TranscriptSegment {
   offsetMs        Int // ms since lecture actualStart
   source          TranscriptSource @default(SPEECH)
   isFinal         Boolean          @default(true)
+  authorId        String?
+  author          User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt       DateTime         @default(now())
 
   @@unique([lectureId, clientSegmentId])
   @@index([lectureId, offsetMs])
+  @@index([authorId])
 }
 
 model UserGamification {

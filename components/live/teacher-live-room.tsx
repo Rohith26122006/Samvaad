@@ -13,7 +13,7 @@ import { ConnectionBadge, ablyStateToBadge, type ConnectionBadgeState } from "@/
 import { LiveAlert } from "@/components/live/live-alert";
 import { LiveControls } from "@/components/live/live-controls";
 import { MicStatus } from "@/components/live/mic-status";
-import { SignRecognitionPlaceholder } from "@/components/live/sign-recognition-placeholder";
+import { ClassChatPanel } from "@/components/live/class-chat-panel";
 
 interface TeacherLiveRoomProps {
   lecture: {
@@ -55,7 +55,7 @@ export function TeacherLiveRoom({ lecture, classroomName, initialCaptions }: Tea
   const [actionError, setActionError] = useState<string | null>(null);
 
   const channel = useTeacherChannel(lecture.id);
-  const { publishCaption, publishStatus, connectionState, studentCount } = channel;
+  const { publishCaption, publishStatus, connectionState, studentCount, chatMessages } = channel;
 
   const dg = useDeepgramTranscription({
     lectureId: lecture.id,
@@ -207,10 +207,16 @@ export function TeacherLiveRoom({ lecture, classroomName, initialCaptions }: Tea
           emptyHint="Start captioning and speak. Final text is shown in white, in-progress text in italics."
         />
         <aside className="space-y-4">
-          <SignRecognitionPlaceholder />
+          {lectureStatus === "LIVE" ? (
+            <ClassChatPanel lectureId={lecture.id} messages={chatMessages} />
+          ) : (
+            <p className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4 text-xs text-zinc-400">
+              Start the lecture to open temporary class chat (typing and ASL sign-to-text) alongside speech captions.
+            </p>
+          )}
           <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-zinc-400">
-            Audio is streamed to the speech service for transcription only and is never stored. Only the final text is
-            saved to the lecture transcript.
+            Audio is streamed to the speech service for transcription only and is never stored. Only the teacher&apos;s
+            speech text is saved to the lecture transcript.
           </p>
         </aside>
       </div>

@@ -10,6 +10,7 @@ export type ViewerSegment = {
   text: string;
   offsetMs: number;
   source: "SPEECH" | "SIGN";
+  author?: string;
 };
 
 export function TranscriptViewer({ segments }: { segments: ViewerSegment[] }) {
@@ -84,7 +85,14 @@ export function TranscriptViewer({ segments }: { segments: ViewerSegment[] }) {
       ) : (
         <ol className="max-h-[65vh] space-y-0.5 overflow-y-auto p-2">
           {visible.map((s) => (
-            <TranscriptSegmentRow key={s.id} offsetMs={s.offsetMs} text={s.text} query={q} source={s.source} />
+            <TranscriptSegmentRow
+              key={s.id}
+              offsetMs={s.offsetMs}
+              text={s.text}
+              query={q}
+              source={s.source}
+              author={s.author}
+            />
           ))}
         </ol>
       )}

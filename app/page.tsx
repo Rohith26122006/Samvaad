@@ -52,6 +52,8 @@ const STEPS = [
   { n: "03", title: "Review and level up", body: "Transcripts, attendance and XP are ready when the lecture ends." },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function LandingPage() {
   const { userId } = await auth();
   const signedIn = Boolean(userId);

@@ -3,6 +3,7 @@ import { assertLectureAccess } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { getTranscript } from "@/lib/services/transcripts";
 import { formatDateTime, formatDuration, formatOffset } from "@/components/transcript/format";
+import { formatSignTranscriptLine } from "@/lib/sign/transcript-format";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ lectureId: str
     "",
   ].join("\n");
 
-  const body = segments.map((s) => `[${formatOffset(s.offsetMs)}] ${s.text}`).join("\n");
+  const body = segments
+    .map((s) => (s.source === "SIGN" ? formatSignTranscriptLine(s) : `[${formatOffset(s.offsetMs)}] ${s.text}`))
+    .join("\n");
   const content = `${header}${body}\n`;
 
   const slug =

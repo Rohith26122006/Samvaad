@@ -97,7 +97,13 @@ export default async function StudentHistoryDetailPage({
         />
       ) : (
         <TranscriptViewer
-          segments={segments.map((s) => ({ id: s.id, text: s.text, offsetMs: s.offsetMs, source: s.source }))}
+          segments={segments.map((s) => ({
+            id: s.id,
+            text: s.text,
+            offsetMs: s.offsetMs,
+            source: s.source,
+            author: s.author?.name ?? undefined,
+          }))}
         />
       )}
     </div>

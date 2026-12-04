@@ -1,6 +1,7 @@
 import {
   CalendarClock,
   ClipboardCheck,
+  Hand,
   History,
   LayoutDashboard,
   Radio,
@@ -24,6 +25,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   Settings,
   Users,
   ClipboardCheck,
+  Hand,
 };
 
 export function NavIcon({ name, className }: { name: NavIconName; className?: string }) {

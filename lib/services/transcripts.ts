@@ -1,10 +1,15 @@
 import "server-only";
-import type { Prisma, TranscriptSegment } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
-export async function getTranscript(lectureId: string): Promise<TranscriptSegment[]> {
+export type TranscriptSegmentWithAuthor = Prisma.TranscriptSegmentGetPayload<{
+  include: { author: { select: { name: true } } };
+}>;
+
+export async function getTranscript(lectureId: string): Promise<TranscriptSegmentWithAuthor[]> {
   return db.transcriptSegment.findMany({
-    where: { lectureId },
+    where: { lectureId, source: "SPEECH" },
+    include: { author: { select: { name: true } } },
     orderBy: [{ offsetMs: "asc" }, { createdAt: "asc" }],
   });
 }
@@ -40,7 +45,12 @@ const baseSelect = {
       _count: { select: { members: true } },
     },
   },
-  _count: { select: { segments: true, attendances: { where: { attended: true } } } },
+  _count: {
+    select: {
+      segments: { where: { source: "SPEECH" } },
+      attendances: { where: { attended: true } },
+    },
+  },
 } satisfies Prisma.LectureSelect;
 
 type BaseRow = Prisma.LectureGetPayload<{ select: typeof baseSelect }>;

@@ -17,7 +17,8 @@ export type NavIconName =
   | "User"
   | "Settings"
   | "Users"
-  | "ClipboardCheck";
+  | "ClipboardCheck"
+  | "Hand";
 
 export type NavItem = { label: string; href: string; icon: NavIconName };
 
@@ -40,6 +41,7 @@ export const TEACHER_NAV: NavItem[] = [
   { label: "Students", href: "/teacher/students", icon: "Users" },
   { label: "History", href: "/teacher/history", icon: "History" },
   { label: "Attendance", href: "/teacher/attendance", icon: "ClipboardCheck" },
+  { label: "Sign trainer", href: "/tools/sign-trainer", icon: "Hand" },
   { label: "Profile", href: "/teacher/profile", icon: "User" },
   { label: "Settings", href: "/teacher/settings", icon: "Settings" },
 ];

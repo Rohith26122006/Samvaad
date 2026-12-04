@@ -17,7 +17,7 @@ const segmentSchema = z.object({
   clientSegmentId: z.string().min(8).max(100),
   text: z.string().trim().min(1).max(2000),
   offsetMs: z.number().int().min(0).max(1000 * 60 * 60 * 24),
-  source: z.enum(["SPEECH", "SIGN"]).default("SPEECH"),
+  source: z.literal("SPEECH").default("SPEECH"),
   isFinal: z.boolean(),
 });
 

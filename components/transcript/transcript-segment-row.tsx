@@ -1,3 +1,4 @@
+import { SignCaptionMeta } from "@/components/sign/SignCaptionMeta";
 import { escapeRegExp, formatOffset } from "./format";
 
 export function TranscriptSegmentRow({
@@ -5,11 +6,13 @@ export function TranscriptSegmentRow({
   text,
   query,
   source = "SPEECH",
+  author,
 }: {
   offsetMs: number;
   text: string;
   query: string;
   source?: "SPEECH" | "SIGN";
+  author?: string;
 }) {
   const parts = query ? text.split(new RegExp(`(${escapeRegExp(query)})`, "gi")) : [text];
 
@@ -22,9 +25,7 @@ export function TranscriptSegmentRow({
         {formatOffset(offsetMs)}
       </span>
       <p className="text-base leading-relaxed text-foreground">
-        {source === "SIGN" ? (
-          <span className="mr-2 rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-medium text-sky-300">SIGN</span>
-        ) : null}
+        {source === "SIGN" ? <SignCaptionMeta author={author} className="mr-2" /> : null}
         {parts.map((part, i) =>
           i % 2 === 1 ? (
             <mark key={i} className="rounded bg-yellow-300 px-0.5 text-black">

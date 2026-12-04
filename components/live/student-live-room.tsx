@@ -9,10 +9,11 @@ import { useCaptionPreferences } from "@/hooks/use-caption-preferences";
 import { useCaptionStream } from "@/hooks/use-caption-stream";
 import { AutoRefresh } from "@/components/live/auto-refresh";
 import { CaptionDisplay } from "@/components/live/caption-display";
+import type { DisplayCaption } from "@/components/live/caption-line";
 import { CaptionSettings } from "@/components/live/caption-settings";
 import { ConnectionBadge, ablyStateToBadge } from "@/components/live/connection-badge";
 import { LiveAlert } from "@/components/live/live-alert";
-import { SignRecognitionPlaceholder } from "@/components/live/sign-recognition-placeholder";
+import { ClassChatPanel } from "@/components/live/class-chat-panel";
 
 type ServerStatus = "SCHEDULED" | "LIVE" | "COMPLETED" | "CANCELLED";
 type ViewState = "waiting" | "live" | "paused" | "ended" | "cancelled";
@@ -21,9 +22,15 @@ interface StudentLiveRoomProps {
   lecture: { id: string; title: string; status: ServerStatus };
   classroomName: string;
   teacherName: string;
+  initialCaptions?: DisplayCaption[];
 }
 
-export function StudentLiveRoom({ lecture, classroomName, teacherName }: StudentLiveRoomProps) {
+export function StudentLiveRoom({
+  lecture,
+  classroomName,
+  teacherName,
+  initialCaptions = [],
+}: StudentLiveRoomProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const prefs = useCaptionPreferences();
@@ -48,6 +55,14 @@ export function StudentLiveRoom({ lecture, classroomName, teacherName }: Student
     active: view === "live" || view === "paused",
     connected: stream.isConnected,
   });
+
+  const captions = useMemo<DisplayCaption[]>(() => {
+    if (initialCaptions.length === 0) return stream.captions;
+    const map = new Map<string, DisplayCaption>();
+    for (const c of initialCaptions) map.set(c.id, c);
+    for (const c of stream.captions) map.set(c.id, c);
+    return [...map.values()].sort((a, b) => a.offsetMs - b.offsetMs);
+  }, [initialCaptions, stream.captions]);
 
   const hc = preferences.highContrast;
 
@@ -138,24 +153,25 @@ export function StudentLiveRoom({ lecture, classroomName, teacherName }: Student
       )}
 
       {view !== "cancelled" && (
-        <CaptionDisplay
-          className="h-[62vh]"
-          captions={stream.captions}
-          fontSize={preferences.fontSize}
-          lineSpacing={preferences.lineSpacing}
-          highContrast={hc}
-          emptyTitle={view === "waiting" ? "Waiting for the lecture to start" : "Listening for the teacher…"}
-          emptyHint={
-            view === "ended"
-              ? "No captions were shown during your session."
-              : "Captions will appear here, large and easy to read, as the teacher speaks."
-          }
-        />
+        <div className="grid gap-4 lg:grid-cols-[1fr_380px] lg:items-start">
+          <CaptionDisplay
+            className="h-[62vh]"
+            captions={captions}
+            fontSize={preferences.fontSize}
+            lineSpacing={preferences.lineSpacing}
+            highContrast={hc}
+            emptyTitle={view === "waiting" ? "Waiting for the lecture to start" : "Listening for the teacher…"}
+            emptyHint={
+              view === "ended"
+                ? "No captions were shown during your session."
+                : "Captions will appear here, large and easy to read, as the teacher speaks."
+            }
+          />
+          {(view === "live" || view === "paused") && (
+            <ClassChatPanel lectureId={lecture.id} messages={stream.chatMessages} />
+          )}
+        </div>
       )}
-
-      <div className="max-w-md">
-        <SignRecognitionPlaceholder />
-      </div>
 
       <CaptionSettings
         open={settingsOpen}

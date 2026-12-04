@@ -42,6 +42,7 @@ export default async function TeacherLiveRoomPage({
           text: s.text,
           source: s.source,
           offsetMs: s.offsetMs,
+          author: s.author?.name ?? undefined,
         }))}
       />
     </div>

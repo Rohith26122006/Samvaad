@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { STUDENT_NAV, TEACHER_NAV } from "@/lib/constants";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -21,8 +22,25 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const nav = role === "STUDENT" ? STUDENT_NAV : TEACHER_NAV;
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Keep Clerk's short-lived session token fresh while a lecture or dashboard tab is open.
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") {
+        void getToken({ skipCache: true }).catch(() => undefined);
+      }
+    };
+    const id = window.setInterval(refresh, 40_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [isLoaded, isSignedIn, getToken]);
 
   useEffect(() => {
     try {

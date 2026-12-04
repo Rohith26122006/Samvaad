@@ -1,6 +1,6 @@
 import "server-only";
 import { createHttpClient, type PubSubHttpClient, type TokenRequest } from "@ably/pubsub-server";
-import { lectureChannelName } from "@/lib/realtime/types";
+import { CAPTION_EVENT, CHAT_EVENT, lectureChannelName, type ChatMessagePayload } from "@/lib/realtime/types";
 
 /**
  * SECURITY: ABLY_API_KEY never leaves the server. Clients get a TokenRequest scoped to
@@ -39,4 +39,14 @@ export async function createLectureTokenRequest(params: {
     capability: JSON.stringify(buildLectureCapability(params.lectureId, params.isTeacher)),
     ttl: TOKEN_TTL_MS,
   });
+}
+
+export async function publishLectureCaption(lectureId: string, payload: unknown): Promise<void> {
+  const client = getAblyRest();
+  await client.channels.get(lectureChannelName(lectureId)).publish(CAPTION_EVENT, payload);
+}
+
+export async function publishLectureChat(lectureId: string, payload: ChatMessagePayload): Promise<void> {
+  const client = getAblyRest();
+  await client.channels.get(lectureChannelName(lectureId)).publish(CHAT_EVENT, payload);
 }

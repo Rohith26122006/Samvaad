@@ -1,32 +1,40 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChannelStateChange, ConnectionStateChange, RealtimeChannel } from "@ably/pubsub-device";
+import type { ChannelStateChange, ConnectionStateChange, InboundMessage, RealtimeChannel } from "@ably/pubsub-device";
 import { createLectureAblyClient } from "@/lib/realtime/client";
 import {
   CAPTION_EVENT,
+  CHAT_EVENT,
   STATUS_EVENT,
   lectureChannelName,
+  parseChatPayload,
   type CaptionPayload,
+  type ChatMessagePayload,
   type RealtimeConnectionState,
   type StatusPayload,
 } from "@/lib/realtime/types";
 
 /**
- * Teacher-side Ably channel: publishes captions/status and tracks connected students
- * through presence. Publishing works only because the server-issued token grants it to
- * the lecture's teacher.
+ * Teacher-side Ably channel: publishes speech captions/status, tracks connected students
+ * via presence, and listens to the ephemeral lecture Q&A chat (`CHAT_EVENT`).
  */
 export function useTeacherChannel(lectureId: string) {
   const [connectionState, setConnectionState] = useState<RealtimeConnectionState>("initialized");
   const [studentCount, setStudentCount] = useState(0);
+  const [chatMessages, setChatMessages] = useState<ChatMessagePayload[]>([]);
   const [error, setError] = useState<string | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const seenChatRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let disposed = false;
+    seenChatRef.current = new Set();
+    setChatMessages([]);
     const client = createLectureAblyClient(lectureId);
-    const channel = client.channels.get(lectureChannelName(lectureId));
+    const channel = client.channels.get(lectureChannelName(lectureId), {
+      params: { rewind: "50" },
+    });
     channelRef.current = channel;
     setConnectionState(client.connection.state as RealtimeConnectionState);
 
@@ -70,6 +78,18 @@ export function useTeacherChannel(lectureId: string) {
       setError(change.reason?.message ?? "Not authorized for this lecture channel");
     });
 
+    void channel
+      .subscribe(CHAT_EVENT, (message: InboundMessage) => {
+        const msg = parseChatPayload(message.data);
+        if (!msg) return;
+        if (seenChatRef.current.has(msg.id)) return;
+        seenChatRef.current.add(msg.id);
+        setChatMessages((prev) => [...prev, msg].sort((a, b) => a.offsetMs - b.offsetMs));
+      })
+      .catch(() => {
+        /* closed during remount */
+      });
+
     channel.presence
       .enter({ role: "teacher" })
       .then(() => refreshPresence())
@@ -81,6 +101,7 @@ export function useTeacherChannel(lectureId: string) {
       disposed = true;
       channelRef.current = null;
       try {
+        channel.unsubscribe();
         channel.presence.unsubscribe();
         client.connection.off(onConnection);
         client.close();
@@ -102,5 +123,5 @@ export function useTeacherChannel(lectureId: string) {
     await channel.publish(STATUS_EVENT, status);
   }, []);
 
-  return { connectionState, studentCount, error, publishCaption, publishStatus };
+  return { connectionState, studentCount, chatMessages, error, publishCaption, publishStatus };
 }

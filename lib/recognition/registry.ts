@@ -1,5 +1,6 @@
 import type { CaptionSource } from "@/lib/realtime/types";
 import type { CaptionSourceProvider } from "@/lib/recognition/types";
+import { SignRecognitionProvider } from "@/lib/recognition/sign-provider";
 
 /**
  * Registry of caption sources known to the live room.
@@ -28,9 +29,14 @@ const registrations: ProviderRegistration[] = [
     status: "active",
     implementation: "hooks/use-deepgram-transcription.ts",
   },
-  // FUTURE: register SignRecognitionProvider here
-  // e.g. { id: "sign-recognition", source: "SIGN", label: "Sign recognition", status: "active",
-  //        create: () => new SignRecognitionProvider() }
+  {
+    id: "asl-mediapipe",
+    source: "SIGN",
+    label: "ASL sign recognition (MediaPipe + TF.js)",
+    status: "active",
+    implementation: "hooks/use-sign-recognition.ts",
+    create: () => new SignRecognitionProvider(),
+  },
 ];
 
 export function listProviders(): readonly ProviderRegistration[] {
